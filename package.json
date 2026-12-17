@@ -1,0 +1,98 @@
+{
+  "name": "gunblade-clone",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "check:attack-patterns": "node scripts/check_attack_patterns.mjs",
+    "check:attack-patterns-browser": "node scripts/check_attack_patterns_browser.mjs",
+    "check:feature-upgrade": "node scripts/check_feature_upgrade.mjs",
+    "check:feature-upgrade-browser": "node scripts/check_feature_upgrade_browser.mjs",
+    "dev": "vite",
+    "routes:all": "node scripts/generate_all_routes.mjs",
+    "build": "node scripts/build.mjs",
+    "check:spawns": "node scripts/check_spawns.js",
+    "check:enemy-bursts": "node scripts/check_enemy_bursts.mjs",
+    "check:parts-shop": "node scripts/check_parts_shop.mjs",
+    "check:parts-shop-browser": "node scripts/check_parts_shop_browser.mjs",
+    "check:english-sources": "node scripts/check_english_sources.mjs",
+    "check:parts-flight-test": "node scripts/check_parts_flight_test.mjs",
+    "check:enemy-bursts-browser": "node scripts/check_enemy_bursts_browser.mjs",
+    "check:boss-d": "node scripts/check_boss_d.mjs && node scripts/check_boss_d_browser.mjs",
+    "check:boss-f": "node scripts/check_boss_f.mjs && node scripts/check_boss_f_browser.mjs",
+    "check:boss-e": "node scripts/check_boss_e.mjs && node scripts/check_boss_e_drones.mjs && node scripts/check_boss_e_browser.mjs",
+    "check:difficulties": "node scripts/check_difficulties.mjs",
+    "check:engagement-visibility": "node scripts/check_engagement_visibility.mjs",
+    "check:enemy-marker-range": "node scripts/check_enemy_marker_range.mjs",
+    "check:boss-routes": "node scripts/check_boss_routes.mjs",
+    "check:boss-route-export": "node scripts/check_boss_route_export.mjs",
+    "check:city-routes": "node scripts/check_city_routes.mjs",
+    "check:daiba-map": "node daiba/scripts/check_map.mjs",
+    "check:index6-parallel": "node scripts/check_index6_parallel.mjs",
+    "check:route-gpu": "node scripts/check_route_gpu.mjs",
+    "check:route-batch": "node scripts/check_route_batch.mjs",
+    "check:route-batch-real": "node scripts/check_route_batch_real.mjs",
+    "check:route-batch-browser": "node scripts/check_route_batch_browser.mjs",
+    "check:route-batch-lifecycle": "node scripts/check_route_batch_lifecycle.mjs",
+    "check:route": "node scripts/check_route_editor.mjs && node scripts/check_index6_parallel.mjs && node scripts/check_city_routes.mjs && node scripts/check_route_batch.mjs",
+    "check:route-browser": "node scripts/check_route_browser_smoke.mjs && node scripts/check_index6_browser.mjs && node scripts/check_route_batch_browser.mjs",
+    "check:missiles": "node scripts/check_missile_input.mjs",
+    "check:heli-ammo-resource": "node scripts/check_heli_ammo_resource.mjs",
+    "check:glb-collapse": "node scripts/check_glb_collapse.mjs",
+    "bake:glb-collapse-textures": "node scripts/bake_glb_collapse_textures.mjs",
+    "check:glb-collapse-textures": "node scripts/check_glb_collapse_textures.mjs",
+    "check:enemy-wrecks": "node scripts/check_enemy_wrecks.mjs",
+    "check:tank-glb-patch": "npm run build && node scripts/check_tank_glb_patch.mjs",
+    "check:naxeex-tank-glb-patch": "npm run build && node scripts/check_naxeex_tank_glb_patch.mjs",
+    "check:infantry-glb-assets": "node scripts/check_infantry_glb_assets.mjs",
+    "check:infantry-glb-patch": "npm run build && node scripts/check_infantry_glb_patch.mjs",
+    "check:street-wrecks": "node scripts/check_street_wrecks.mjs",
+    "electron:dev": "npm run build && electron .",
+    "dist:win": "node scripts/dist.mjs win",
+    "dist:apk": "node scripts/dist.mjs apk",
+    "dist:all": "node scripts/dist.mjs all",
+    "android:sync": "node scripts/dist.mjs android-sync",
+    "android:open": "cap open android"
+  },
+  "main": "electron/main.cjs",
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3",
+    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "electron": "^44.7.2",
+    "electron-builder": "^26.15.3",
+    "puppeteer": "^25.12.0",
+    "rollup": "^4.63.6",
+    "vite": "^5.0.0"
+  },
+  "build": {
+    "appId": "com.gbld.aerialassault",
+    "productName": "Aerial Assault",
+    "asar": false,
+    "directories": {
+      "output": "release-exe"
+    },
+    "afterPack": "scripts/electron_after_pack.cjs",
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "!dist/assets/offline-assets.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "executableName": "Aerial-Assault",
+      "artifactName": "Aerial-Assault-${version}-portable.${ext}",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Aerial-Assault-${version}-portable.${ext}"
+    }
+  }
+}

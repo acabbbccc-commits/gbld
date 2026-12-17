@@ -1,0 +1,12 @@
+{
+  "performance.ready": { "en": "Start EASY to record 30 seconds", "ja": "イージーを開始すると30秒間記録します" },
+  "performance.condition": { "en": "Image settings (changes reload the page)", "ja": "画像設定（変更するとページを再読み込みします）" },
+  "performance.image.original": { "en": "Original image 8192", "ja": "オリジナル画像 8192" },
+  "performance.image.none": { "en": "No image", "ja": "画像なし" },
+  "performance.image.4096": { "en": "Image 4096", "ja": "画像 4096" },
+  "performance.image.2048": { "en": "Image 2048", "ja": "画像 2048" },
+  "performance.save": { "en": "Save log", "ja": "ログを保存" },
+  "performance.savePrevious": { "en": "Save previous log", "ja": "前回のログを保存" },
+  "performance.saved": { "en": "Recording complete / JSON saved (can save again)", "ja": "記録完了。JSONは再保存できます" },
+  "performance.recording": { "en": "Recording (saves after 30 seconds)", "ja": "記録中（30秒後に保存します）" }
+}

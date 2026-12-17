@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>🎯</text></svg>">
+  <title data-i18n="static.title">AERIAL ASSAULT</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/",
+        "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #000; cursor: default; }
+    canvas { display: block; }
+    #ui-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #crosshair {
+      position: fixed;
+      width: 34px; height: 34px;
+      pointer-events: none;
+      z-index: 11;
+      transform: translate(-50%, -50%);
+      color: #f4f2df;
+      transition: color 70ms linear;
+    }
+    #crosshair .arm {
+      position: absolute;
+      display: block;
+      background: currentColor;
+      border-radius: 1px;
+      transition: width 70ms linear, height 70ms linear, transform 70ms linear, opacity 70ms linear;
+    }
+    #crosshair .arm.top, #crosshair .arm.bottom {
+      width: 2px; height: 8px;
+      left: 50%; transform: translateX(-50%);
+    }
+    #crosshair .arm.top { top: 1px; }
+    #crosshair .arm.bottom { bottom: 1px; }
+    #crosshair .arm.left, #crosshair .arm.right {
+      width: 8px; height: 2px;
+      top: 50%; transform: translateY(-50%);
+    }
+    #crosshair .arm.left { left: 1px; }
+    #crosshair .arm.right { right: 1px; }
+    #crosshair .dot {
+      position: absolute;
+      width: 3px; height: 3px;
+      background: currentColor;
+      border-radius: 50%;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      transition: width 70ms linear, height 70ms linear;
+    }
+    #crosshair.is-targeting { color: #ffd43b; }
+    #crosshair.is-targeting::before {
+      content: ''; position: absolute; inset: 0;
+      border: 2px solid currentColor; border-radius: 50%;
+    }
+    #crosshair.is-targeting .arm { opacity: 0; }
+    #crosshair.is-targeting .dot { width: 4px; height: 4px; }
+    @media (prefers-reduced-motion: reduce) {
+      #crosshair, #crosshair .arm, #crosshair .dot { transition: none; }
+    }
+    #hud {
+      position: fixed;
+      bottom: 20px; left: 20px;
+      color: #0f0;
+      font-family: 'Courier New', monospace;
+      font-size: 18px;
+      z-index: 10;
+      pointer-events: none;
+      text-shadow: 0 0 10px #0f0;
+    }
+    #lives { position: relative; }
+    .life-reward-popup {
+      position: absolute; left: calc(100% + 9px); top: 50%;
+      color: #ffe66b; font: bold 20px 'Courier New', monospace;
+      text-shadow: 0 0 10px #ffd43b, 0 0 18px #ff9d32;
+      pointer-events: none; animation: lifeRewardPop 950ms ease-out forwards;
+    }
+    @keyframes lifeRewardPop {
+      0% { opacity: 0; transform: translateY(8px) scale(.65); }
+      18% { opacity: 1; transform: translateY(-3px) scale(1.2); }
+      38% { transform: translateY(-9px) scale(1); }
+      100% { opacity: 0; transform: translateY(-30px) scale(.92); }
+    }
+    #score-display {
+      position: fixed;
+      top: 20px; right: 20px;
+      color: #ff0;
+      font-family: 'Courier New', monospace;
+      font-size: 24px;
+      z-index: 10;
+      pointer-events: none;
+      text-shadow: 0 0 10px #ff0;
+    }
+    #kill-streak-display {
+      position: fixed; top: 62px; right: 20px; width: 190px;
+      color: #ffbd59; font: bold 12px 'Courier New', monospace;
+      letter-spacing: 1px; text-align: right; z-index: 10;
+      pointer-events: none; text-shadow: 0 0 8px #ff6a00;
+    }
+    #kill-streak-label { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    #kill-streak-bar {
+      height: 8px; overflow: hidden; border: 1px solid rgba(255,189,89,.75);
+      background: rgba(0,0,0,.55);
+    }
+    #kill-streak-fill {
+      width: 100%; height: 100%; transform: scaleX(0); transform-origin: left;
+      background: #ff9d32; box-shadow: 0 0 8px #ff6a00;
+      transition: transform .05s linear, background .15s ease;
+    }
+    #kill-streak-fill.is-active { background: #ffe47a; }
+    #missile-display {
+      position: fixed; left: 50%; top: 50%; width: 62px; height: 62px;
+      z-index: 12; pointer-events: none;
+    }
+    .missile-pip {
+      position: absolute; left: 50%; top: 50%;
+      display: block; width: 7px; height: 7px;
+      background: #f4f2df; border: 1px solid #f4f2df;
+      border-radius: 50%; box-shadow: 0 0 3px rgba(0, 0, 0, .9);
+      transform: translate(-50%, -50%);
+    }
+    #stage-display {
+      position: fixed;
+      top: 20px; left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      text-align: center;
+      max-width: 58vw;
+      z-index: 10;
+      pointer-events: none;
+      text-shadow: 0 0 10px #fff;
+    }
+    #flight-attitude {
+      position: fixed;
+      top: 62px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 16px; align-items: center;
+      color: #b9f4ff; font: bold 14px 'Courier New', monospace;
+      letter-spacing: 2px; z-index: 10; pointer-events: none;
+      text-shadow: 0 0 10px #29cfff;
+    }
+    #flight-status { min-width: 132px; text-align: right; }
+    #flight-status[data-phase="rollin"], #flight-status[data-phase="rollout"] { color: #ffe66b; }
+    #flight-status[data-phase="turn"] { color: #ff9c52; text-shadow: 0 0 14px #ff641f; }
+    #bank-indicator { width: 92px; height: 38px; position: relative; overflow: hidden; }
+    #bank-indicator::before {
+      content: ''; position: absolute; width: 130px; height: 2px;
+      background: rgba(185,244,255,.8); left: -19px; top: 18px;
+      transform: rotate(var(--bank, 0deg)); transform-origin: center;
+      box-shadow: 0 0 8px #29cfff;
+    }
+    #bank-indicator::after {
+      content: '▲'; position: absolute; left: 41px; top: 7px; color: #fff; font-size: 11px;
+    }
+    #bank-readout { min-width: 64px; }
+    #start-screen {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+      overflow-y: auto;
+      padding: 24px 16px;
+    }
+    #start-screen .start-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px 20px;
+      max-width: 100%;
+      margin-bottom: 18px;
+    }
+    #start-screen h1 {
+      color: #ff4444;
+      font-family: 'Courier New', monospace;
+      font-size: clamp(26px, 7vw, 48px);
+      text-shadow: 0 0 20px #ff4444;
+    }
+    #start-screen .start-header h1 {
+      margin: 0;
+    }
+    #start-screen .language-field {
+      min-width: 106px;
+      pointer-events: auto;
+    }
+    #start-screen .language-field select {
+      padding: 6px 9px;
+      font-size: 14px;
+    }
+    #language-select:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+    #config-screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: 48px 16px;
+      background: rgba(0,0,0,.88);
+      z-index: 21;
+      color: #fff;
+      font-family: 'Courier New', monospace;
+    }
+    #config-screen h1 {
+      margin: 0 0 8px;
+      color: #7feaff;
+      font-size: 42px;
+      text-shadow: 0 0 20px #29cfff;
+    }
+    #config-screen p { margin: 0; color: #9eb6c8; }
+    #config-screen .help-settings__title { margin-top: 12px; }
+    .config-button {
+      min-width: 220px;
+      padding: 11px 24px;
+      border: 2px solid #7feaff;
+      background: rgba(0,18,28,.9);
+      color: #fff;
+      font: bold 18px 'Courier New', monospace;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .config-button:hover, .config-button:focus-visible {
+      background: #126078;
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+    #start-screen p {
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      font-size: 20px;
+    }
+    #start-screen .controls-hint {
+      color: #9eb6c8;
+      font: 13px 'Courier New', monospace;
+      line-height: 1.6;
+      margin-top: 14px;
+    }
+    #pause-screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: rgba(0,0,0,.82);
+      z-index: 25;
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      cursor: default;
+    }
+    #pause-screen h1 {
+      margin-bottom: 8px;
+      color: #7feaff;
+      font-size: 48px;
+      text-shadow: 0 0 20px #29cfff;
+    }
+    .pause-button {
+      min-width: 240px;
+      padding: 12px 28px;
+      border: 2px solid #7feaff;
+      background: rgba(0,18,28,.9);
+      color: #fff;
+      font: bold 20px 'Courier New', monospace;
+      cursor: pointer;
+    }
+    .pause-button:hover, .pause-button:focus-visible {
+      background: #126078;
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+    @media (max-width: 600px) {
+      #stage-route-options { grid-template-columns: minmax(220px, 1fr); width: min(360px, 90vw); }
+      #pause-screen h1 { font-size: 38px; }
+      .pause-button { min-width: 210px; }
+    }
+    #difficulty-options { display: flex; gap: 16px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+    #help-settings {
+      width: min(720px, 90vw); margin: 8px 0 12px; padding: 12px 16px;
+      border: 1px solid rgba(127, 234, 255, .55); background: rgba(0, 18, 28, .82);
+      color: #dcefff; text-align: left; pointer-events: auto; box-sizing: border-box;
+    }
+    .help-settings__difficulty {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      color: #9eb6c8; font: bold 12px 'Courier New', monospace; letter-spacing: 1px;
+    }
+    .help-settings__difficulty select {
+      padding: 4px 8px; border: 1px solid #7feaff;
+      background: rgba(0, 18, 28, .95); color: #fff; font: bold 12px 'Courier New', monospace;
+    }
+    .help-settings__title {
+      margin: 0 0 10px; color: #7feaff; text-align: center;
+      font: bold 14px 'Courier New', monospace; letter-spacing: 1px;
+    }
+    .help-settings__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; }
+    .help-settings__option {
+      display: flex; align-items: center; gap: 7px; min-height: 24px;
+      font: 12px 'Courier New', monospace; cursor: pointer;
+    }
+    .help-settings__option input { accent-color: #29cfff; width: 16px; height: 16px; margin: 0; flex: none; }
+    #stage-route-options {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;
+      width: min(620px, 92vw); margin-top: 18px; pointer-events: auto;
+    }
+    .selection-field {
+      display: flex; flex-direction: column; gap: 6px;
+      color: #9eb6c8; font: bold 12px 'Courier New', monospace; letter-spacing: 1px;
+    }
+    .selection-field select {
+      width: 100%; padding: 10px 12px; border: 2px solid #7feaff;
+      background: rgba(0,18,28,.95); color: #fff; font: bold 16px 'Courier New', monospace;
+      cursor: pointer;
+    }
+    #stage-description {
+      min-height: 18px; margin-top: 8px; color: #b9f4ff;
+      font: 12px 'Courier New', monospace; text-align: center;
+    }
+    @media (max-width: 600px) {
+      #stage-route-options { grid-template-columns: minmax(220px, 1fr); width: min(360px, 90vw); }
+      .help-settings__options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .difficulty-button {
+      padding: 12px 28px; border: 2px solid #ff4444; background: rgba(20,0,0,.8);
+      color: #fff; font: bold 20px 'Courier New', monospace; cursor: pointer; pointer-events: auto;
+    }
+    .difficulty-button:hover, .difficulty-button:focus-visible { background: #ff4444; outline: none; }
+    #game-over-screen {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      cursor: pointer;
+    }
+    #game-over-screen h1 {
+      color: #ff0;
+      font-family: 'Courier New', monospace;
+      font-size: 48px;
+      text-shadow: 0 0 20px #ff0;
+      margin-bottom: 20px;
+    }
+    #game-over-screen p {
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      font-size: 20px;
+    }
+    #game-over-screen .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 4px 32px;
+      color: #fff;
+      font: 16px 'Courier New', monospace;
+      margin: 8px 0 18px;
+    }
+    #game-over-screen .results-grid p { font-size: 16px; margin: 5px 0; }
+    #game-over-screen .results-heading { color: #7feaff; margin: 8px 0 2px; }
+    @media (max-width: 600px) {
+      #game-over-screen { overflow-y: auto; padding: 18px 0; box-sizing: border-box; }
+      #game-over-screen h1 { font-size: 34px; }
+      #game-over-screen .results-grid { grid-template-columns: minmax(220px, 1fr); gap: 0; }
+    }
+    .hit-marker {
+      position: fixed;
+      color: #ff0;
+      font-family: 'Courier New', monospace;
+      font-size: 16px;
+      font-weight: bold;
+      pointer-events: none;
+      z-index: 15;
+      animation: hitFloat 0.5s ease-out forwards;
+    }
+    .enemy-marker {
+      position: absolute;
+      box-sizing: content-box;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 60px;
+      height: 60px;
+      border: 3px solid #ff0000;
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: opacity 100ms linear;
+      box-shadow: 0 0 10px #ff0000, inset 0 0 10px #ff0000;
+      animation: enemy-marker-pulse 630ms ease-in-out infinite alternate;
+    }
+    .enemy-marker.is-visible { opacity: 1; }
+    .enemy-marker__core {
+      box-sizing: content-box;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #ff0000;
+      border-radius: 50%;
+    }
+    .offscreen-engagement-enemy-indicator {
+      position: fixed;
+      z-index: 12;
+      width: 52px;
+      height: 34px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(var(--direction, 0rad));
+    }
+    .offscreen-engagement-enemy-indicator.is-visible {
+      opacity: 1;
+      animation: offscreen-engagement-enemy-blink 680ms steps(2, start) infinite;
+    }
+    .offscreen-engagement-enemy-indicator svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .offscreen-engagement-enemy-indicator path {
+      fill: none;
+      stroke: #ff2222;
+      stroke-width: 5;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 5px #ff2222);
+    }
+    @keyframes offscreen-engagement-enemy-blink {
+      0%, 100% { opacity: .35; }
+      50% { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .offscreen-engagement-enemy-indicator.is-visible { animation: none; opacity: 1; }
+    }
+    @keyframes enemy-marker-pulse {
+      from { transform: translate(-50%, -50%) scale(0.8); }
+      to { transform: translate(-50%, -50%) scale(1.2); }
+    }
+    @keyframes hitFloat {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-30px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="crosshair" aria-label="Aim" data-i18n-aria-label="static.aim" aria-live="off"><i class="arm top"></i><i class="arm right"></i><i class="arm bottom"></i><i class="arm left"></i><div class="dot"></div></div>
+  <div id="hud"><span data-i18n="static.lives">LIVES:</span> <span id="lives">10</span></div>
+  <div id="score-display"><span data-i18n="static.score">SCORE:</span> <span id="score">0</span></div>
+  <div id="kill-streak-display" aria-live="polite">
+    <div id="kill-streak-label"><span id="kill-streak-count"></span><span id="kill-streak-next"></span></div>
+    <div id="kill-streak-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="kill-streak-fill"></div></div>
+  </div>
+  <div id="missile-display" role="img"><span id="missile-ammo"></span></div>
+  <div id="stage-display"></div>
+  <div id="flight-attitude"><span id="flight-status" data-phase="straight"></span><span id="bank-indicator"></span><span id="bank-readout"></span></div>
+  <div id="start-screen">
+    <div class="start-header">
+      <h1 data-i18n="static.title">AERIAL ASSAULT</h1>
+      <label class="selection-field language-field" for="language-select">
+        <span data-i18n="static.language">LANGUAGE</span>
+        <select id="language-select">
+          <option value="en" lang="en" data-i18n="static.language.en">English</option>
+          <option value="ja" lang="ja" data-i18n="static.language.ja">Japanese</option>
+        </select>
+      </label>
+    </div>
+    <p data-i18n="static.select-stage-route">SELECT STAGE AND ROUTE</p>
+    <div id="stage-route-options">
+      <label class="selection-field" for="map-type-select">
+        <span data-i18n="static.map">MAP</span>
+        <select id="map-type-select" aria-label="Select map format" data-i18n-aria-label="static.select-map">
+          <option value="glb" data-i18n="static.map.glb" selected>GLB · ORIGINAL</option>
+          <option value="json" data-i18n="static.map.json">JSON · PANELS</option>
+        </select>
+      </label>
+      <label class="selection-field" for="stage-select">
+        <span data-i18n="static.stage">STAGE</span>
+        <select id="stage-select" aria-label="Select stage" data-i18n-aria-label="static.select-stage"></select>
+      </label>
+      <label class="selection-field" for="route-select">
+        <span data-i18n="static.route">ROUTE</span>
+        <select id="route-select" aria-label="Select route" data-i18n-aria-label="static.select-route"></select>
+      </label>
+    </div>
+    <p id="stage-description" aria-live="polite"></p>
+    <p data-i18n="static.select-difficulty">SELECT DIFFICULTY</p>
+    <p class="controls-hint">
+      <span data-i18n="static.controls.aim">AIM: MOUSE OR ARROW KEYS</span><br>
+      <span data-i18n="static.controls.fire">FIRE: LEFT CLICK</span><br>
+      <span data-i18n="static.controls.missile">MISSILE: LEFT CLICK, SPACE OR ENTER</span><br>
+      <span data-i18n="static.controls.pause">PAUSE: ESC</span>
+    </p>
+    <div id="difficulty-options">
+      <button class="difficulty-button" data-difficulty="tutorial" data-i18n="gameplay.mode.tutorial" type="button">TUTORIAL</button>
+      <button class="difficulty-button" data-difficulty="easy" data-i18n="gameplay.mode.easy" type="button">EASY</button>
+      <button class="difficulty-button" data-difficulty="no-object-easy" data-i18n="gameplay.mode.no-object-easy" type="button">NO OBJECT EASY</button>
+      <button class="difficulty-button" data-difficulty="no-infantry-easy" data-i18n="gameplay.mode.no-infantry-easy" type="button">NO INFANTRY EASY</button>
+      <button class="difficulty-button" data-difficulty="no-heli-easy" data-i18n="gameplay.mode.no-heli-easy" type="button">NO HELI EASY</button>
+      <button class="difficulty-button" data-difficulty="hard" data-i18n="gameplay.mode.hard" type="button">HARD</button>
+      <button class="difficulty-button" data-difficulty="hell" data-i18n="gameplay.mode.hell" type="button">HELL</button>
+      <button class="difficulty-button" data-start-boss data-i18n="gameplay.mode.boss" type="button">BOSS</button>
+      <button class="difficulty-button" data-start-last-boss data-i18n="gameplay.mode.last-boss" type="button">LASTBOSS</button>
+    </div>
+    <button class="config-button" data-open-config data-i18n="static.config" type="button">CONFIG</button>
+  </div>
+  <div id="config-screen" role="dialog" aria-modal="true" aria-labelledby="config-title">
+    <h1 id="config-title" data-i18n="static.config">CONFIG</h1>
+    <p data-i18n="static.config-help">HELP SUPPLEMENT UI SETTINGS</p>
+    <section id="help-settings" aria-label="Additional UI Settings" data-i18n-aria-label="static.config-additional"></section>
+    <button class="config-button" data-close-config data-i18n="static.back-to-start" type="button">BACK TO START</button>
+  </div>
+  <div id="pause-screen" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <h1 id="pause-title" data-i18n="static.paused">PAUSED</h1>
+    <button class="pause-button" data-pause-resume data-i18n="static.resume" type="button">RESUME</button>
+    <button class="pause-button" data-pause-exit data-i18n="static.exit-to-title" type="button">EXIT TO TITLE</button>
+  </div>
+  <div id="game-over-screen">
+    <h1>MISSION COMPLETE</h1>
+    <p><span data-i18n="static.score">SCORE:</span> <span id="final-score">0</span></p>
+    <div class="results-grid">
+      <div>
+        <p><span data-i18n="static.results.mode">MODE:</span> <span id="result-difficulty">HARD</span></p>
+        <p><span data-i18n="static.results.stage">STAGE:</span> <span id="result-stage">NEON CITY</span></p>
+        <p><span data-i18n="static.results.route">ROUTE:</span> <span id="result-route">CENTRAL RUN</span></p>
+        <p><span data-i18n="static.results.progress">PROGRESS:</span> <span id="result-progress">0%</span></p>
+        <p><span data-i18n="static.lives">LIVES:</span> <span id="result-lives">0</span></p>
+        <p class="results-heading" data-i18n="static.results.enemies">ENEMIES DESTROYED</p>
+        <p><span data-i18n="static.results.total">TOTAL:</span> <span id="result-enemy-total">0</span></p>
+        <p><span data-i18n="static.results.heli">HELICOPTER:</span> <span id="result-heli">0</span></p>
+        <p><span data-i18n="static.results.ground">GROUND:</span> <span id="result-ground">0</span></p>
+        <p><span data-i18n="static.results.tank">TANK:</span> <span id="result-tank">0</span></p>
+        <p><span data-i18n="static.results.boss-a">BOSS A:</span> <span id="result-boss-a">0</span></p>
+        <p><span data-i18n="static.results.boss-b">BOSS B:</span> <span id="result-boss-b">0</span></p>
+        <p><span data-i18n="static.results.boss-c">BOSS C:</span> <span id="result-boss-c">0</span></p>
+        <p><span data-i18n="static.results.boss-d">BOSS D:</span> <span id="result-boss-d">0</span></p>
+        <p><span data-i18n="static.results.boss-f">BOSS F:</span> <span id="result-boss-f">0</span></p>
+        <p><span data-i18n="static.results.boss-e">BOSS E:</span> <span id="result-boss-e">0</span></p>
+      </div>
+      <div>
+        <p class="results-heading" data-i18n="static.results.objects">OBJECTS DESTROYED</p>
+        <p><span data-i18n="static.results.car">CAR:</span> <span id="result-car">0</span></p>
+        <p><span data-i18n="static.results.tree">TREE:</span> <span id="result-tree">0</span></p>
+        <p><span data-i18n="static.results.streetlight">STREETLIGHT:</span> <span id="result-streetlight">0</span></p>
+        <p><span data-i18n="static.results.traffic-light">TRAFFIC LIGHT:</span> <span id="result-traffic-light">0</span></p>
+      </div>
+    </div>
+    <p style="margin-top: 10px;" data-i18n="static.results.restart">CLICK TO RESTART</p>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+export const DAIBA_GLB_Y_OFFSET = 87.74629974365234;
+

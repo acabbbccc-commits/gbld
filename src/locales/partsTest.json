@@ -1,0 +1,8 @@
+{
+  "parts.test.ariaLabel": { "ja": "単一パーツの出撃テスト", "en": "Single-part sortie test" },
+  "parts.test.title": { "ja": "パーツテスト · 1枠 · 資金獲得なし", "en": "PART TEST · 1 SLOT · NO GOLD" },
+  "parts.test.hint": { "ja": "Tab：次のパーツを装備 · Ctrl：装備解除", "en": "TAB: NEXT + ON · CTRL: OFF" },
+  "parts.test.selection": { "ja": "{index}/{total} · {part} · {status}", "en": "{index}/{total} · {part} · {status}" },
+  "parts.test.on": { "ja": "装備中", "en": "ON" },
+  "parts.test.off": { "ja": "未装備", "en": "OFF / UNEQUIPPED" }
+}

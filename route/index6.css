@@ -1,0 +1,31 @@
+body { margin: 0; overflow: hidden; background: #1a1a1a; color: #fff; font: 14px sans-serif; }
+canvas { display: block; }
+#loading, #status { position: absolute; left: 12px; padding: 9px 12px; border-radius: 5px; background: #000b; line-height: 1.45; z-index: 2; }
+#loading { top: 12px; }
+#status { top: 60px; max-width: min(460px, 54vw); }
+#ui { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 9px; width: 290px; max-height: calc(100vh - 24px); overflow-y: auto; z-index: 2; }
+.panel { padding: 12px; border: 1px solid #ffffff20; border-radius: 7px; background: #111e; box-shadow: 0 3px 16px #0006; }
+h1 { margin: 0 0 8px; font-size: 18px; color: #90e0ef; }
+p { margin: 0; color: #c8d0dc; font-size: 12px; line-height: 1.55; }
+label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0; }
+select, button { font: inherit; }
+select { min-width: 120px; padding: 6px 8px; border: 1px solid #526174; border-radius: 4px; color: #fff; background: #202b3a; }
+#modelSelect { min-width: 0; max-width: 190px; }
+button { padding: 9px 12px; border: 0; border-radius: 4px; color: #fff; background: #287db6; cursor: pointer; }
+button:hover:not(:disabled) { filter: brightness(1.12); }
+button:disabled { opacity: .48; cursor: wait; }
+#generateBtn { font-weight: bold; background: #2f9e44; }
+#exportBtn { background: #4f5d75; }
+h2 { font-size: 15px; margin: 0 0 8px; color: #90e0ef; }
+.batch-actions { display: grid; gap: 6px; margin: 10px 0; }
+#generateAllBtn, #generateAllSaveBtn { background: #2f9e44; }
+#cancelAllBtn { background: #874047; }
+#batchStatus { white-space: pre-line; overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; }
+#result { color: #d6e2f0; font-size: 12px; line-height: 1.55; white-space: pre-line; }
+.legend { display: grid; gap: 5px; max-height: 190px; overflow-y: auto; }
+.legend-row { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 14px; height: 4px; border-radius: 3px; flex: none; }
+@media (max-width: 680px) {
+    #ui { width: min(290px, calc(100vw - 24px)); }
+    #status { top: auto; bottom: 12px; max-width: calc(100vw - 330px); }
+}

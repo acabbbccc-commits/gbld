@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import puppeteer from 'puppeteer';
+
+const root = path.resolve('dist');
+const output = path.resolve('artifacts/parts-shop-english');
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
+    if (path.relative(root, file).startsWith('..')) { res.writeHead(403).end(); return; }
+    res.setHeader('Content-Type', path.extname(file) === '.js' ? 'text/javascript' : path.extname(file) === '.html' ? 'text/html' : 'application/octet-stream');
+    res.end(await readFile(file));
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+let browser;
+try {
+  await mkdir(output, { recursive: true });
+  browser = await puppeteer.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900 });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const key = 'aerial-assault-parts-v1';
+  const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  const ready = async () => page.waitForFunction(() => window.game?.stage && !document.querySelector('[data-difficulty="easy"]').disabled, { timeout: 180000 });
+  const action = (type, id = '') => `[data-parts-action="${type}"][data-part-id="${id}"]`;
+  const click = async selector => {
+    await page.$eval(selector, node => node.scrollIntoView({ block: 'center' }));
+    await page.click(selector);
+    assert.equal(await page.evaluate(() => window.game.state), 'start', 'Shop clicks must not launch the game');
+    assert.equal(await page.evaluate(() => window.game.input.isShooting), false);
+  };
+  await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await ready();
+  assert.equal(await saved(), null, 'Fresh profiles start without funds or automatic save writes');
+  assert.match(await page.$eval('.patch23-shop summary', node => node.textContent), /GOLD: 0 G/);
+  await click('.patch23-shop summary');
+  assert.equal(await page.$eval(action('buy', 'rapid-feed'), node => node.disabled), true);
+  await click(action('test-gold'));
+  assert.equal((await saved()).stages.shibuya.gold, 100000);
+  await click(action('buy', 'rapid-feed'));
+  assert.equal((await saved()).stages.shibuya.gold, 80000);
+  assert.deepEqual((await saved()).stages.shibuya.equipped, []);
+  await click(action('equip', 'rapid-feed'));
+  await click(action('buy', 'p50-assault-feed'));
+  await click(action('equip', 'p50-assault-feed'));
+  assert.deepEqual((await saved()).stages.shibuya.equipped, ['p50-assault-feed'], 'Same-category equipment replaces the old part');
+  await click(action('buy', 'p50-survival-kit'));
+  await click(action('equip', 'p50-survival-kit'));
+  assert.deepEqual((await saved()).stages.shibuya.equipped, ['p50-assault-feed', 'p50-survival-kit']);
+  await click(action('unequip', 'p50-assault-feed'));
+  await click(action('equip', 'rapid-feed'));
+  assert.deepEqual((await saved()).stages.shibuya.equipped, ['p50-survival-kit', 'rapid-feed']);
+  assert.equal((await saved()).stages.shibuya.gold, 40000);
+  assert.equal(await page.$$eval(action('buy', 'rapid-feed'), nodes => nodes.length), 0);
+  const before = await saved();
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
+  await ready();
+  assert.deepEqual(await saved(), before, 'Purchases, gold and equipment persist after reload');
+  await click('.patch23-shop summary');
+  assert.equal(await page.$$eval('[data-parts-action="unequip"]', nodes => nodes.filter(n => n.closest('.patch23-card')).length), 2);
+  const japanese = /[\u3040-\u30ff\u3400-\u9fff]/u;
+  const title = () => page.$eval('#start-screen h1', node => node.textContent);
+  const shopSummary = () => page.$eval('.patch23-shop summary', node => node.textContent);
+  assert.equal(await title(), 'AERIAL ASSAULT');
+  assert.match(await page.$eval('#language-select option[value="ja"]', node => node.textContent), japanese,
+    'The Japanese language option uses the Japanese fallback in English');
+  assert.doesNotMatch(await shopSummary(), japanese);
+  const selection = () => page.$$eval('#map-type-select, #stage-select, #route-select', nodes => nodes.map(node => node.value));
+  const beforeLanguage = await selection();
+  assert.deepEqual(await page.$eval('#language-select', node => {
+    game.input.stopShooting();
+    node.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    node.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Enter' }));
+    return [game.input.isShooting, game.input.missileRequested];
+  }), [false, false], 'Language selector input stays out of the game controls');
+  await page.select('#language-select', 'ja');
+  assert.equal(await page.$eval('html', node => node.lang), 'ja');
+  assert.match(await title(), japanese);
+  assert.match(await page.$eval('#stage-description', node => node.textContent), japanese);
+  assert.match(await shopSummary(), japanese);
+  assert.match(await page.$eval('.patch51-hangar', node => node.textContent), japanese);
+  assert.match(await page.$eval('[data-patch13-boss="single-a"]', node => node.textContent), japanese);
+  await page.$eval('[data-open-config]', button => button.click());
+  assert.match(await page.$eval('#config-title', node => node.textContent), japanese);
+  assert.match(await page.$eval('[data-help-setting="scoreReels"]', node => node.parentElement.textContent), japanese);
+  await page.$eval('[data-close-config]', button => button.click());
+  assert.deepEqual(await selection(), beforeLanguage, 'Switching language preserves stage and route selection');
+  assert.deepEqual(await saved(), before, 'Switching language preserves the parts profile');
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
+  await ready();
+  assert.equal(await page.$eval('#language-select', node => node.value), 'ja');
+  assert.match(await shopSummary(), japanese);
+  await page.select('#language-select', 'en');
+  assert.equal(await title(), 'AERIAL ASSAULT');
+  assert.doesNotMatch(await shopSummary(), japanese);
+  await page.$eval('.patch23-shop', node => node.scrollIntoView({ block: 'start' }));
+  await page.screenshot({ path: path.join(output, 'desktop.png') });
+  await page.setViewport({ width: 390, height: 844 });
+  await page.$eval(action('test-gold'), node => node.scrollIntoView({ block: 'center' }));
+  const bounds = await page.$eval(action('test-gold'), n => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right }; });
+  assert(bounds.left >= 0 && bounds.right <= 390, 'Test funds button fits a mobile screen');
+  await page.screenshot({ path: path.join(output, 'mobile.png') });
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.select('#stage-select', 'shinjuku');
+  await page.waitForFunction(() => window.game.stageDefinition.id === 'shinjuku' && !document.querySelector('[data-difficulty="easy"]').disabled, { timeout: 180000 });
+  assert.match(await page.$eval('.patch23-shop summary', node => node.textContent), /GOLD: 0 G/);
+  await click(action('test-gold'));
+  await click(action('buy', 'p50-combo-extender'));
+  await click(action('equip', 'p50-combo-extender'));
+  const final = await saved();
+  assert.deepEqual(final.stages.shibuya, before.stages.shibuya, 'Funding and buying on another stage preserves Shibuya');
+  assert.equal(final.stages.shinjuku.gold, 80000);
+  assert.deepEqual(final.stages.shinjuku.equipped, ['p50-combo-extender']);
+  assert.deepEqual(errors, []);
+  await writeFile(path.join(output, 'report.json'), JSON.stringify({ passed: true, errors, profile: final, checks: ['zero initial gold', 'test funds button', 'purchase cost', 'explicit equip', 'category replacement', 'two slots', 'unequip', 'reload persistence', 'English UI', 'mobile layout', 'stage isolation'] }, null, 2));
+  console.log('PASS browser: zero funds, test funding, purchase, equip/replace/unequip, persistence, English UI, mobile layout and stage isolation.');
+} finally {
+  await browser?.close();
+  await new Promise(resolve => server.close(resolve));
+}

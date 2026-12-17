@@ -1,0 +1,10 @@
+{
+  "parts.hangar.title": { "ja": "ヘリコプター格納庫", "en": "HELICOPTER HANGAR" },
+  "parts.hangar.previewLabel": { "ja": "装備を取り付けたヘリコプターの回転プレビュー", "en": "Rotatable helicopter with equipped parts" },
+  "parts.hangar.pauseRotation": { "ja": "回転を停止", "en": "PAUSE ROTATION" },
+  "parts.hangar.resumeRotation": { "ja": "回転を再開", "en": "RESUME ROTATION" },
+  "parts.hangar.resetView": { "ja": "視点をリセット", "en": "RESET VIEW" },
+  "parts.hangar.help": { "ja": "ドラッグで回転します。下でパーツを着脱すると機体に反映されます。", "en": "Drag to rotate. Equip or remove parts below to update the helicopter." },
+  "parts.hangar.unavailable": { "ja": "この端末では3Dプレビューを表示できません。パーツは下のメニューから着脱できます。", "en": "3D preview unavailable on this device. Equipment controls remain available below." },
+  "parts.hangar.empty": { "ja": "追加パーツは未装備", "en": "No optional parts equipped" }
+}

@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { Enemy } from '../src/Enemy.js';
+import { EnemyManager } from '../src/EnemyManager.js';
+import { CONFIG } from '../src/config.js';
+import { registerEnemyProjectileType, getEnemyProjectileType } from '../src/EnemyProjectileTypes.js';
+globalThis.window={location:{search:'?test'}};
+await import('../src/Patch11.js');
+
+const scene=new THREE.Scene(),stage={groundLevel:0,engagements:[],routeEnemies:[]};
+const manager=new EnemyManager(scene,stage),boss=new Enemy(scene,'bossE',new THREE.Vector3(0,26,30),'hard',stage);
+const target=new THREE.Vector3(0,8,0);
+assert.equal(boss.maxHp,CONFIG.enemy.bossA.hp);
+assert.equal(boss.mesh.name,'bossE-flying-wing');
+assert.deepEqual(boss.bossEWeapons.map(w=>w.id),['droneBay']);
+assert.equal(boss.bossEWeapons[0].projectileType,'micro-drone');
+assert.equal(CONFIG.enemy.bossE.attackInterval,.3);
+assert.equal(manager.bossController.isBossEncounter({composition:['bossE']}),true);
+boss.attackTimer=0;assert.equal(boss.update(0,target),null,'Paused Boss E must not fire');
+manager.recordDestroyed('bossE');assert.equal(manager.getDestroyedStats().bossE,1);
+boss.dispose();manager.dispose();
+console.log('PASS: Boss E model, HP, drone-only weapons and doubled attack cadence, pause and cleanup.');

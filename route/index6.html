@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shibuya / Shinjuku / Daiba Skirmish and boss route generation</title>
+    <link rel="stylesheet" href="./index6.css">
+</head>
+<body>
+    <div id="loading">GLB model building data is loading...</div>
+    <div id="status">Preparing safe waypoints from building outlines.</div>
+    <div id="ui">
+        <section class="panel">
+            <h1>Skirmish and boss route generation</h1>
+            <p>WebGPU precomputes road candidates and building clearance, with automatic CPU fallback when unavailable. Pathfinding, collision checks and JSON export run on the CPU.</p>
+            <p>Progress reaches 100% at the end of the skirmish and stays there during the separate boss chase. Boss routes avoid previously used roads where possible and continue to a dedicated endpoint. Altitude rises and falls at the same interval as the skirmish. Boss G follows the exported altitude and keeps bobbing while stopped. In Shibuya and Shinjuku, maximum height above ground is 20m for odd-numbered routes and 30m for even-numbered routes. Daiba low-altitude routes fly 2-15m above the ground or bridge deck. Files use Japan-time timestamps: route_shibuyaYYYYMMDDHHmmss.json, route_shinjukuYYYYMMDDHHmmss.json and daiba/routes/daiba_routeYYYYMMDDHHmmss.json. Daiba loads both building and bridge GLBs; each skirmish route crosses the central Rainbow Bridge at least once.</p>
+            <label>GLB Model
+                <select id="modelSelect" disabled>
+                    <option value="shibuya.glb">shibuya.glb (Shibuya)</option>
+                    <option value="shinjuku.glb" selected>shinjuku.glb (Shinjuku)</option>
+                    <option value="daiba">Daiba (buildings + bridge)</option>
+                </select>
+            </label>
+            <button id="loadModelBtn" type="button" disabled>Open model</button>
+            <label>Route count
+                <select id="routeCount">
+                    <option value="1">1 Route</option>
+                    <option value="3">3 Route</option>
+                    <option value="5" selected>5 Route</option>
+                    <option value="8">8 Route</option>
+                    <option value="10">10 Route</option>
+                    <option value="15">15 Route</option>
+                    <option value="20">20 Route</option>
+                </select>
+            </label>
+            <label>Skirmish stop count
+                <select id="stopCount">
+                    <option value="0">None</option>
+                    <option value="2">2 stops</option>
+                    <option value="3">3 stops</option>
+                    <option value="4" selected>4 stops</option>
+                    <option value="5">5 stops</option>
+                    <option value="6">6 stops</option>
+                    <option value="7">7 stops</option>
+                    <option value="8">8 stops</option>
+                    <option value="9">9 stops</option>
+                    <option value="10">10 stops</option>
+                    <option value="11">11 stops</option>
+                    <option value="12">12 stops</option>
+                </select>
+            </label>
+            <button id="generateBtn" type="button" disabled>Generate routes</button>
+            <button id="exportBtn" type="button" disabled>Save generated routes as JSON</button>
+        </section>
+        <section class="panel">
+            <div id="result">No routes have been generated yet.</div>
+            <div id="legend" class="legend"></div>
+        </section>
+        <section class="panel">
+            <h2>All-map export</h2>
+            <p>Generate Shibuya, Shinjuku and Daiba simultaneously using the route count, stop count and Daiba altitude selected above. The API provided by npm run dev runs jobs in the background, even after this page is closed.</p>
+            <div class="batch-actions">
+                <button id="generateAllBtn" type="button">Generate all maps</button>
+                <button id="generateAllSaveBtn" type="button">Generate all maps and batch save</button>
+                <button id="exportAllBtn" type="button" disabled>All maps: JSON batch save</button>
+                <button id="downloadAllBtn" type="button" disabled>All maps JSON download</button>
+                <button id="cancelAllBtn" type="button" disabled>Cancel all-map generation</button>
+            </div>
+            <div id="batchStatus" role="status" aria-live="polite">No all-map job has been run yet.</div>
+        </section>
+    </div>
+
+    <script type="importmap">
+        { "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        } }
+    </script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

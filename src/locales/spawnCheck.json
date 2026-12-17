@@ -1,0 +1,33 @@
+{
+  "spawn.open": { "ja": "出現チェック", "en": "SPAWN CHECK" },
+  "spawn.heading": { "ja": "出現状況の診断", "en": "SPAWN DIAGNOSTIC" },
+  "spawn.close": { "ja": "出現診断を閉じる", "en": "Close spawn diagnostic" },
+  "spawn.mapHeading": { "ja": "［マップとルート］", "en": "[ MAP & ROUTE ]" },
+  "spawn.stage": { "ja": "ステージ：{stage}（建物 {count} 棟）", "en": "Stage: {stage} ({count} buildings)" },
+  "spawn.route": { "ja": "ルート：{route}（{length} m）", "en": "Route: {route} ({length} m)" },
+  "spawn.progress": { "ja": "進行度：{progress} ｜ 速度：{speed} m/s", "en": "Progress: {progress} | Speed: {speed} m/s" },
+  "spawn.objectsHeading": { "ja": "［破壊可能な物体］", "en": "[ DESTRUCTIBLE OBJECTS ]" },
+  "spawn.objects": { "ja": "配置中：{alive} ｜ 破壊済み：{destroyed}", "en": "Spawned Alive: {alive} | Destroyed: {destroyed}" },
+  "spawn.cars": { "ja": "車：{count} 台破壊", "en": "Cars: {count} destroyed" },
+  "spawn.trees": { "ja": "樹木：{count} 本破壊", "en": "Trees: {count} destroyed" },
+  "spawn.streetlights": { "ja": "街灯：{count} 本破壊", "en": "Streetlights: {count} destroyed" },
+  "spawn.trafficLights": { "ja": "信号機：{count} 基破壊", "en": "Traffic lights: {count} destroyed" },
+  "spawn.enemiesHeading": { "ja": "［敵の出現］", "en": "[ ENEMY SPAWNS ]" },
+  "spawn.activeEnemies": { "ja": "出現中：{count}", "en": "Active Alive: {count}" },
+  "spawn.waves": { "ja": "予定ウェーブ数：{count}", "en": "Scheduled Waves: {count}" },
+  "spawn.history": { "ja": "これまでの出現数：{count}", "en": "Spawn History: {count} spawned" },
+  "spawn.audit": { "ja": "診断を実行", "en": "RUN AUDIT" },
+  "spawn.hideMarks": { "ja": "3D マーカーを隠す", "en": "HIDE 3D MARKS" },
+  "spawn.showMarks": { "ja": "3D マーカーを表示", "en": "SHOW 3D MARKS" },
+  "spawn.nextWave": { "ja": "次のウェーブを出現させる", "en": "SPAWN NEXT WAVE" },
+  "spawn.teleport": { "ja": "次のウェーブに移動", "en": "TELEPORT TO WAVE" },
+  "spawn.auditHint": { "ja": "「診断を実行」で全出現地点を検査します。", "en": "Press 'RUN AUDIT' to test all spawns." },
+  "spawn.unavailable": { "ja": "データなし", "en": "N/A" },
+  "spawn.auditObjectsPass": { "ja": "合格（すべて配置可能）", "en": "PASS (100% Clear)" },
+  "spawn.auditEnemiesPass": { "ja": "合格（出現を確認）", "en": "PASS (Spawns Validated)" },
+  "spawn.auditFail": { "ja": "不合格", "en": "FAIL" },
+  "spawn.auditReport": {
+    "ja": "診断結果\n-----------------------------\n［マップ］{stage}（建物 {buildings} 棟）\n［ルート］{route}（{length} m）\n［破壊可能な物体］{objects} 個を配置\n・建物との重なり：{overlaps}（0 が正常）\n・結果：{objectsResult}\n［敵］予定ウェーブ数 {waves}\n・出現可能枠：{valid}/{slots}\n・結果：{enemiesResult}\n-----------------------------\n診断完了",
+    "en": "AUDIT RESULT:\n-----------------------------\n[MAP] {stage} ({buildings} buildings)\n[ROUTE] {route} ({length}m)\n[DESTRUCTIBLES] {objects} spawned\n- Building Overlaps: {overlaps} (Must be 0)\n- Result: {objectsResult}\n[ENEMIES] {waves} waves planned\n- Simulation Clear Slots: {valid}/{slots}\n- Result: {enemiesResult}\n-----------------------------\nAUDIT COMPLETE"
+  }
+}

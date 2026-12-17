@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Aerial Assault</string>
+    <string name="title_activity_main">Aerial Assault</string>
+    <string name="package_name">com.gbld.aerialassault</string>
+    <string name="custom_url_scheme">com.gbld.aerialassault</string>
+</resources>
